@@ -104,8 +104,8 @@ public:
     ResourceCommandBufferScoped beginResourceScope(NativeViewId nativeViewId);
     RenderCommandBufferScoped beginRenderScope(NativeViewId nativeViewId);
 
-    void endRenderScope(ResourceCommandBufferScoped wrapper);
-    void endRenderScope(RenderCommandBufferScoped wrapper);
+    void endScope(ResourceCommandBufferScoped wrapper);
+    void endScope(RenderCommandBufferScoped wrapper);
 
     void renderFrame(NativeViewId nativeViewId);
 

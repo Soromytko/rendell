@@ -73,12 +73,12 @@ Instance::RenderCommandBufferScoped Instance::beginRenderScope(NativeViewId nati
     return RenderCommandBufferScoped(*this, buffer, nativeViewId);
 }
 
-void Instance::endRenderScope(ResourceCommandBufferScoped wrapper) {
+void Instance::endScope(ResourceCommandBufferScoped wrapper) {
     assert(wrapper._buffer);
     assert(this == &wrapper._instance);
 }
 
-void Instance::endRenderScope(RenderCommandBufferScoped wrapper) {
+void Instance::endScope(RenderCommandBufferScoped wrapper) {
     assert(wrapper._buffer);
     assert(this == &wrapper._instance);
 }
