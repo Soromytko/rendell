@@ -135,12 +135,16 @@ Rendell can be used with libraries that can open an operating system window (lik
 
 This is a sample of drawing a triangle using [Rendell](https://github.com/Soromytko/rendell) and [GLFW](https://github.com/glfw/glfw).
 
+### Triangle
+
 ```
 #include <iostream>
-#include <rendell/init.h>
-#include <rendell/oop/rendell_oop.h>
-#include <rendell/rendell.h>
-#include <cassert>
+#include <array>
+#include <string>
+
+#include <rendell/Instance.h>
+#include <rendell/consts.h>
+#include <rendell/ResourceIdGuard.h>
 
 // GLFW specifics
 #if defined(_WIN32)
@@ -151,17 +155,17 @@ This is a sample of drawing a triangle using [Rendell](https://github.com/Soromy
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 
-std::vector<uint32_t> indices{0, 1, 2};
-std::vector<float> vertices{
-    // Vertices
-    -0.5f, -0.5f, 0.0f,
-    1.0, 0.0, 0.0,
-    0.5f, -0.5f, 0.0f,
-    // Colors
-    0.0, 1.0, 0.0,
-    0.0f, 0.5f, 0.0f,
-};
-std::string vertSrc = R"(
+constexpr auto kIndices = std::to_array<uint32_t>({ 0, 1, 2 });
+constexpr auto kVertices = std::to_array<float>({
+	// Vertices
+	-0.5f, -0.5f, 0.0f,
+	1.0f, 0.0f, 0.0f,
+	0.5f, -0.5f, 0.0f,
+	// Colors
+	0.0f, 1.0f, 0.0f,
+	0.0f, 0.5f, 0.0f,
+});
+static const std::string kVertSrc = R"(
 	#version 450 core
 	layout (location = 0) in vec3 aPos;
 	layout (location = 1) in vec3 aColor;
@@ -173,7 +177,7 @@ std::string vertSrc = R"(
 	}
 )";
 
-std::string fragSrc = R"(
+static const std::string kFragSrc = R"(
     #version 450 core
 	out vec4 FragColor;
 	in vec3 vColor;
@@ -183,89 +187,108 @@ std::string fragSrc = R"(
 	}
 )";
 
-void shaderCallback(bool success, const std::string &infoLog) {
-    std::cout << infoLog << std::endl;
-    assert(success);
+void shaderCallback(bool success, const std::string& infoLog)
+{
+	std::cout << infoLog << std::endl;
+	assert(success);
 }
 
-bool initRendell(GLFWwindow *window) {
-    rendell::Initer initer{.api = rendell::SpecificationAPI::OpenGL45};
-    if (!rendell::init(initer)) {
-        return false;
-    }
-    rendell::NativeView nativeView;
-    nativeView.nativeWindowHandle = (void *)glfwGetWin32Window(window);
-    if (!rendell::registerNativeView(nativeView)) {
-        return false;
-    }
-    return true;
+std::unique_ptr<rendell::Instance> createRendell()
+{
+	rendell::Initer initer{ .api = rendell::SpecificationAPI::OpenGL45, .useSeparateRenderThread = false, };
+	auto rendellInstance = std::make_unique<rendell::Instance>(initer);
+	return rendellInstance;
 }
 
-int run(GLFWwindow *window) {
-    // Create index buffer
-    const auto indexBuffer = rendell::oop::makeIndexBuffer(indices.data(), indices.size());
-
-    // Create vertex buffer
-    const auto vertexBuffer = rendell::oop::makeVertexBuffer(vertices.data(), vertices.size());
-
-    // Create vertex assembly
-    const auto vertexAssembly = rendell::oop::makeVertexAssembly(
-        indexBuffer,
-        std::vector{vertexBuffer},
-        std::vector{rendell::VertexLayout()
-                        .addAttribute(0, rendell::ShaderDataType::float3, false, 0)
-                        .addAttribute(1, rendell::ShaderDataType::float3, false, 0)});
-
-    // Create shader program
-    const auto vertexShader = rendell::oop::makeVertexShader(vertSrc, shaderCallback);
-    const auto fragmentShader = rendell::oop::makeFragmentShader(fragSrc, shaderCallback);
-    const auto shaderProgram =
-        rendell::oop::makeShaderProgram(vertexShader, fragmentShader, shaderCallback);
-
-    while (!glfwWindowShouldClose(window)) {
-        rendell::setClearBits(rendell::c::colorBufferBit);
-        rendell::setClearColor(0, 0, 0, 1);
-
-        // Draw triangle with Rendell
-        vertexAssembly->use();
-        shaderProgram->use();
-        rendell::submit(rendell::DrawMode::Elements, rendell::PrimitiveTopology::Triangles);
-
-        rendell::renderFrame();
-
-        glfwPollEvents();
-    }
-
-    return 0;
+rendell::NativeViewId registerNativeView(GLFWwindow* window, rendell::Instance& rendellInstance)
+{
+	rendell::NativeView nativeView;
+	nativeView.nativeWindowHandle = (void*)glfwGetWin32Window(window);
+	return rendellInstance.registerNativeView(nativeView);
 }
 
-int main(void) {
+int run(GLFWwindow* window, rendell::Instance& rendellInstance, rendell::NativeViewId nativeViewId)
+{
+	auto resourceScope = rendellInstance.beginResourceScope(nativeViewId);
+
+	const auto indexBuffer = resourceScope->createIndexBufferGuard(kIndices.data(), kIndices.size());
+	const auto vertexBuffer = resourceScope->createVertexBufferGuard(kVertices.data(), kVertices.size());
+	const auto vertexAssembly = resourceScope->createVertexAssemblyGuard(
+		indexBuffer.getId(),
+		std::vector{ vertexBuffer.getId() },
+		std::vector{ rendell::VertexLayout()
+						.addAttribute(0, rendell::ShaderDataType::float3, false, 0)
+						.addAttribute(1, rendell::ShaderDataType::float3, false, 0) });
+
+	// Create shader program
+	const auto vertexShader = resourceScope->createVertexShaderGuard(kVertSrc, shaderCallback);
+	const auto fragmentShader = resourceScope->createFragmentShaderGuard(kFragSrc, shaderCallback);
+	const auto shaderProgram =
+		resourceScope->createShaderProgramGuard(vertexShader.getId(), fragmentShader.getId(), shaderCallback);
+
+	// End resource scope forcefly
+	rendellInstance.endScope(std::move(resourceScope));
+
+	while (!glfwWindowShouldClose(window))
+	{
+		// Rendering
+		{
+			auto renderScope = rendellInstance.beginRenderScope(nativeViewId);
+			renderScope->setClearBits(rendell::c::colorBufferBit);
+			renderScope->setClearColor(0, 0, 0, 1);
+
+			// Draw triangle with Rendell
+			renderScope->setVertexAssembly(vertexAssembly.getId());
+			renderScope->setShaderProgram(shaderProgram.getId());
+			renderScope->submit(rendell::DrawMode::Elements, rendell::PrimitiveTopology::Triangles);
+		}
+
+		rendellInstance.renderFrame(nativeViewId);
+
+		glfwPollEvents();
+	}
+
+	return 0;
+}
+
+int main(void)
+{
 #if defined(__linux__)
-    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+	glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
-    if (!glfwInit()) {
-        std::cerr << "Failed to initialize GLFW" << std::endl;
-        return -1;
-    }
+	if (!glfwInit())
+	{
+		std::cerr << "Failed to initialize GLFW" << std::endl;
+		return -1;
+	}
 
-    // Disable automatic context creation
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+	// Disable automatic context creation
+	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
-    GLFWwindow *window = glfwCreateWindow(640, 480, "Hello from Rendell and GLFW", NULL, NULL);
-    if (!window) {
-        std::cerr << "Failed to open GLFW window" << std::endl;
-        return -1;
-    }
+	GLFWwindow* window = glfwCreateWindow(640, 480, "Hello from Rendell and GLFW", NULL, NULL);
+	if (!window)
+	{
+		std::cerr << "Failed to open GLFW window" << std::endl;
+		return -1;
+	}
 
-    if (!initRendell(window)) {
-        std::cerr << "Failed to initialize Rendell" << std::endl;
-        return -1;
-    }
+	auto rendellInstance = createRendell();
+	if (!rendellInstance)
+	{
+		std::cerr << "Failed to initialize Rendell" << std::endl;
+		return -1;
+	}
 
-    const int result = run(window);
-    rendell::release();
-    glfwTerminate();
+	auto nativeViewId = registerNativeView(window, *rendellInstance);
+	if (!nativeViewId)
+	{
+		std::cerr << "Failed to register native view" << std::endl;
+		return -1;
+	}
 
-    return result;
+	const int result = run(window, *rendellInstance, nativeViewId);
+	glfwTerminate();
+
+	return result;
 }
 ```
