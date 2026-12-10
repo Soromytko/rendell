@@ -292,3 +292,285 @@ int main(void)
 	return result;
 }
 ```
+
+### Cube
+```
+
+#include <iostream>
+#include <array>
+#include <string>
+#include <memory>
+#include <cassert>
+#include <vector>
+#include <chrono>
+#include <thread>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <rendell/Instance.h>
+#include <rendell/consts.h>
+#include <rendell/ResourceIdGuard.h>
+
+#if defined(_WIN32)
+#define GLFW_EXPOSE_NATIVE_WIN32
+#elif defined(__linux__)
+#define GLFW_EXPOSE_NATIVE_X11
+#endif
+
+#include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
+
+// 8 vertices, each containing position and color
+constexpr auto kVertices = std::to_array<float>({
+    // Position              // Color
+    -0.5f, -0.5f, -0.5f,      1, 0, 0,
+     0.5f, -0.5f, -0.5f,      0, 1, 0,
+     0.5f,  0.5f, -0.5f,      0, 0, 1,
+    -0.5f,  0.5f, -0.5f,      1, 1, 0,
+
+    -0.5f, -0.5f,  0.5f,      1, 0, 1,
+     0.5f, -0.5f,  0.5f,      0, 1, 1,
+     0.5f,  0.5f,  0.5f,      1, 1, 1,
+    -0.5f,  0.5f,  0.5f,      0.5f, 0.5f, 0.5f,
+    });
+
+// 6 faces * 2 triangles * 3 indices
+constexpr auto kIndices = std::to_array<uint32_t>({
+    0, 2, 1,  0, 3, 2, // Back
+    4, 5, 6,  4, 6, 7, // Front
+    0, 4, 7,  0, 7, 3, // Left
+    1, 2, 6,  1, 6, 5, // Right
+    0, 1, 5,  0, 5, 4, // Bottom
+    3, 7, 6,  3, 6, 2, // Top
+    });
+
+static const std::string kVertSrc = R"(
+    #version 450 core
+
+    layout(location = 0) in vec3 aPos;
+    layout(location = 1) in vec3 aColor;
+
+    out vec3 vColor;
+
+    uniform mat4 uModel;
+    uniform mat4 uView;
+    uniform mat4 uProjection;
+
+    void main()
+    {
+        vColor = aColor;
+
+        gl_Position =
+            uProjection *
+            uView *
+            uModel *
+            vec4(aPos, 1.0);
+    }
+)";
+
+static const std::string kFragSrc = R"(
+    #version 450 core
+
+    in vec3 vColor;
+    out vec4 FragColor;
+
+    void main()
+    {
+        FragColor = vec4(vColor, 1.0);
+    }
+)";
+
+void shaderCallback(bool success, const std::string& infoLog)
+{
+    std::cout << infoLog << std::endl;
+    assert(success);
+}
+
+std::unique_ptr<rendell::Instance> createRendell()
+{
+    rendell::Initer initer{
+        .api = rendell::SpecificationAPI::OpenGL45,
+        .useSeparateRenderThread = false,
+    };
+
+    return std::make_unique<rendell::Instance>(initer);
+}
+
+rendell::NativeViewId registerNativeView(
+    GLFWwindow* window,
+    rendell::Instance& instance)
+{
+    rendell::NativeView nativeView;
+
+#if defined(_WIN32)
+    nativeView.nativeWindowHandle =
+        (void*)glfwGetWin32Window(window);
+#elif defined(__linux__)
+    nativeView.nativeWindowHandle =
+        (void*)glfwGetX11Window(window);
+#endif
+
+    return instance.registerNativeView(nativeView);
+}
+
+int run(GLFWwindow* window, rendell::Instance& instance, rendell::NativeViewId nativeViewId)
+{
+    auto resourceScope = instance.beginResourceScope(nativeViewId);
+
+    const auto indexBuffer = resourceScope->createIndexBufferGuard(kIndices.data(), kIndices.size());
+    const auto vertexBuffer = resourceScope->createVertexBufferGuard(kVertices.data(), kVertices.size());
+    const auto vertexAssembly =
+        resourceScope->createVertexAssemblyGuard(
+            indexBuffer.getId(),
+            std::vector{ vertexBuffer.getId() },
+            std::vector{
+                rendell::VertexLayout()
+                    .addAttribute(0, rendell::ShaderDataType::float3, false, 0)
+                    .addAttribute(1, rendell::ShaderDataType::float3, false, 0)
+            });
+
+    const auto vertexShader = resourceScope->createVertexShaderGuard(kVertSrc, shaderCallback);
+    const auto fragmentShader = resourceScope->createFragmentShaderGuard(kFragSrc, shaderCallback);
+    const auto shaderProgram = resourceScope->createShaderProgramGuard(vertexShader.getId(), fragmentShader.getId(), shaderCallback);
+
+    const auto modelUniform = resourceScope->createUniformMat4Guard("uModel");
+    const auto viewUniform = resourceScope->createUniformMat4Guard("uView");
+    const auto projectionUniform = resourceScope->createUniformMat4Guard("uProjection");
+
+    instance.endScope(std::move(resourceScope));
+
+    // Camera
+    const glm::mat4 view = glm::lookAt(
+        glm::vec3(2.0f, 2.0f, 3.0f),
+        glm::vec3(0.0f, 0.0f, 0.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+
+    float angle = 0.0f;
+
+    constexpr double targetFPS = 60.0;
+    const auto frameDuration =
+        std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / targetFPS));
+    auto nextFrame = std::chrono::steady_clock::now();
+
+    while (!glfwWindowShouldClose(window))
+    {
+        int width, height;
+        glfwGetFramebufferSize(window, &width, &height);
+
+        if (width == 0 || height == 0)
+        {
+            glfwPollEvents();
+            continue;
+        }
+
+        const glm::mat4 model = glm::rotate(
+            glm::mat4(1.0f),
+            glm::radians(angle),
+            glm::vec3(0.5f, 1.0f, 0.0f));
+
+        const glm::mat4 projection = glm::perspective(
+            glm::radians(45.0f),
+            static_cast<float>(width) / height,
+            0.1f,
+            100.0f
+        );
+
+        // Rendering
+        {
+            auto renderScope = instance.beginRenderScope(nativeViewId);
+
+            renderScope->setViewport(0, 0, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
+
+            renderScope->setClearBits(rendell::c::colorBufferBit | rendell::c::depthBufferBit);
+            renderScope->setClearColor(0.05f, 0.05f, 0.1f, 1.0f);
+
+            renderScope->setVertexAssembly(vertexAssembly.getId());
+            renderScope->setShaderProgram(shaderProgram.getId());
+
+            renderScope->setUniform(modelUniform.getId(), glm::value_ptr(model));
+            renderScope->setUniform(viewUniform.getId(), glm::value_ptr(view));
+            renderScope->setUniform(projectionUniform.getId(), glm::value_ptr(projection));
+
+            renderScope->submit(rendell::DrawMode::Elements, rendell::PrimitiveTopology::Triangles);
+        }
+
+        instance.renderFrame(nativeViewId);
+
+        angle += 1.0f;
+
+        glfwPollEvents();
+
+        // FPS limiting
+        nextFrame += frameDuration;
+        std::this_thread::sleep_until(nextFrame);
+        const auto now = std::chrono::steady_clock::now();
+        if (now > nextFrame) {
+            nextFrame = now;
+        }
+    }
+
+    return 0;
+}
+
+int main()
+{
+#if defined(__linux__)
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
+
+    if (!glfwInit())
+    {
+        std::cerr << "Failed to initialize GLFW" << std::endl;
+        return -1;
+    }
+
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+
+    GLFWwindow* window = glfwCreateWindow(
+        640, 480,
+        "Rendell - Rotating Cube",
+        nullptr,
+        nullptr
+    );
+
+    if (!window)
+    {
+        std::cerr << "Failed to open GLFW window" << std::endl;
+        glfwTerminate();
+        return -1;
+    }
+
+    auto rendellInstance = createRendell();
+
+    if (!rendellInstance)
+    {
+        std::cerr << "Failed to initialize Rendell" << std::endl;
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    auto nativeViewId =
+        registerNativeView(window, *rendellInstance);
+
+    if (!nativeViewId)
+    {
+        std::cerr << "Failed to register native view" << std::endl;
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    const int result =
+        run(window, *rendellInstance, nativeViewId);
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+
+    return result;
+}
+
+```
