@@ -1,4 +1,4 @@
-#include <InstanceImpl.h>
+#include <DeviceImpl.h>
 
 #include <ReleasedResourceIds.h>
 #include <RenderPipeline.h>
@@ -7,26 +7,26 @@
 #include <cassert>
 
 namespace rendell {
-RenderPipeline &InstanceImpl::getRenderPipeline(NativeViewId nativeViewId) {
+RenderPipeline &DeviceImpl::getRenderPipeline(NativeViewId nativeViewId) {
     assert(nativeViewId != InvalidNativeViewId);
     RenderPipeline *renderPipeline = renderPipelineStorage.getRenderPipeline(nativeViewId);
     assert(renderPipeline);
     return *renderPipeline;
 }
 
-void InstanceImpl::submitCommandBuffer(ResourceCommandBuffer *buffer, NativeViewId nativeViewId) {
+void DeviceImpl::submitCommandBuffer(ResourceCommandBuffer *buffer, NativeViewId nativeViewId) {
     assert(buffer);
     assert(nativeViewId != InvalidNativeViewId);
     getRenderPipeline(nativeViewId).submitResourceContext(buffer);
 }
 
-void InstanceImpl::submitCommandBuffer(RenderCommandBuffer *buffer, NativeViewId nativeViewId) {
+void DeviceImpl::submitCommandBuffer(RenderCommandBuffer *buffer, NativeViewId nativeViewId) {
     assert(buffer);
     assert(nativeViewId != InvalidNativeViewId);
     getRenderPipeline(nativeViewId).submitRenderContext(buffer);
 }
 
-void InstanceImpl::submitGarbageCollector(NativeViewId nativeViewId, GarbageCollector &gc) {
+void DeviceImpl::submitGarbageCollector(NativeViewId nativeViewId, GarbageCollector &gc) {
     auto &current = *defferedResourceCommandBuffers;
     gc.collect(current);
     if (!current.isEmpty()) {
@@ -34,7 +34,7 @@ void InstanceImpl::submitGarbageCollector(NativeViewId nativeViewId, GarbageColl
     }
 }
 
-void InstanceImpl::releaseResourceIds(const ReleasedResourceIds &ids) {
+void DeviceImpl::releaseResourceIds(const ReleasedResourceIds &ids) {
     for (auto id : ids.indexBufferIds) {
         resourceIdAllocator.free(id);
     }

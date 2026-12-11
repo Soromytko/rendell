@@ -1,6 +1,6 @@
-#include <rendell/Instance.h>
+#include <rendell/Device.h>
 
-#include <InstanceImpl.h>
+#include <DeviceImpl.h>
 #include <InstanceRegistry.h>
 #include <Pool.h>
 #include <RenderPipeline.h>
@@ -10,41 +10,41 @@
 #define IMPL getImpl(_implStorage)
 
 namespace rendell {
-static InstanceImpl &getImpl(std::byte *storage) {
-    return *reinterpret_cast<InstanceImpl *>(storage);
+static DeviceImpl &getImpl(std::byte *storage) {
+    return *reinterpret_cast<DeviceImpl *>(storage);
 }
 
-void Instance::CommandBufferWrapper<ResourceCommandBuffer>::end() noexcept {
+void Device::CommandBufferWrapper<ResourceCommandBuffer>::end() noexcept {
     assert(_buffer);
-    getImpl(_instance._implStorage).submitCommandBuffer(_buffer, _nativeViewId);
+    getImpl(_device._implStorage).submitCommandBuffer(_buffer, _nativeViewId);
 }
 
-void Instance::CommandBufferWrapper<RenderCommandBuffer>::end() noexcept {
+void Device::CommandBufferWrapper<RenderCommandBuffer>::end() noexcept {
     assert(_buffer);
-    getImpl(_instance._implStorage).submitCommandBuffer(_buffer, _nativeViewId);
+    getImpl(_device._implStorage).submitCommandBuffer(_buffer, _nativeViewId);
 }
 
-Instance::Instance(Initer initer)
+Device::Device(Initer initer)
     : _id(InstanceRegistry::getInstance().getRegistry().registerEntry(this))
     , _garbageCollector(initer.garbageCollectorLockFreeCapacity) {
-    static_assert(sizeof(InstanceImpl) == _implSize, "ImplSize is too small!");
-    static_assert(alignof(InstanceImpl) == _implAlign, "ImplAlign mismatch!");
+    static_assert(sizeof(DeviceImpl) == _implSize, "ImplSize is too small!");
+    static_assert(alignof(DeviceImpl) == _implAlign, "ImplAlign mismatch!");
 
     if (!_id) {
         throw std::runtime_error("Failed to register Instance: Registry is full.");
     }
 
-    new (_implStorage) InstanceImpl(_id, initer);
+    new (_implStorage) DeviceImpl(_id, initer);
 }
 
-Instance::~Instance() {
+Device::~Device() {
     InstanceRegistry::getInstance().getRegistry().unregisterEntry(_id);
 
-    IMPL.~InstanceImpl();
+    IMPL.~DeviceImpl();
 }
 
-NativeViewId Instance::registerNativeView(NativeView nativeView) {
-    InstanceImpl &impl = IMPL;
+NativeViewId Device::registerNativeView(NativeView nativeView) {
+    DeviceImpl &impl = IMPL;
     const NativeViewId nativeViewId = impl.renderPipelineStorage.createRenderPipeline(
         impl.initer.api, nativeView, impl.initer.useSeparateRenderThread);
     if (nativeViewId == InvalidNativeViewId) {
@@ -53,7 +53,7 @@ NativeViewId Instance::registerNativeView(NativeView nativeView) {
     return nativeViewId;
 }
 
-void Instance::unregisterNativeView(NativeViewId nativeViewId) {
+void Device::unregisterNativeView(NativeViewId nativeViewId) {
     if (nativeViewId == InvalidNativeViewId) {
         return;
     }
@@ -63,27 +63,27 @@ void Instance::unregisterNativeView(NativeViewId nativeViewId) {
     }
 }
 
-Instance::ResourceCommandBufferScoped Instance::beginResourceScope(NativeViewId nativeViewId) {
+Device::ResourceCommandBufferScoped Device::beginResourceScope(NativeViewId nativeViewId) {
     auto buffer = IMPL.resourceCommandBufferPool.pop();
     return ResourceCommandBufferScoped(*this, buffer, nativeViewId);
 }
 
-Instance::RenderCommandBufferScoped Instance::beginRenderScope(NativeViewId nativeViewId) {
+Device::RenderCommandBufferScoped Device::beginRenderScope(NativeViewId nativeViewId) {
     auto buffer = IMPL.renderCommandBufferPool.pop();
     return RenderCommandBufferScoped(*this, buffer, nativeViewId);
 }
 
-void Instance::endScope(ResourceCommandBufferScoped wrapper) {
+void Device::endScope(ResourceCommandBufferScoped wrapper) {
     assert(wrapper._buffer);
-    assert(this == &wrapper._instance);
+    assert(this == &wrapper._device);
 }
 
-void Instance::endScope(RenderCommandBufferScoped wrapper) {
+void Device::endScope(RenderCommandBufferScoped wrapper) {
     assert(wrapper._buffer);
-    assert(this == &wrapper._instance);
+    assert(this == &wrapper._device);
 }
 
-void Instance::renderFrame(NativeViewId nativeViewId) {
+void Device::renderFrame(NativeViewId nativeViewId) {
     IMPL.submitGarbageCollector(nativeViewId, _garbageCollector);
     auto &renderPipeline = IMPL.getRenderPipeline(nativeViewId);
     renderPipeline.waitAndRender();
@@ -92,47 +92,47 @@ void Instance::renderFrame(NativeViewId nativeViewId) {
     IMPL.releaseResourceIds(releasedResourceIds);
 }
 
-bool Instance::isValid(IndexBufferId id) {
+bool Device::isValid(IndexBufferId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(VertexBufferId id) {
+bool Device::isValid(VertexBufferId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(UniformBufferId id) {
+bool Device::isValid(UniformBufferId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(ShaderBufferId id) {
+bool Device::isValid(ShaderBufferId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(VertexAssemblyId id) {
+bool Device::isValid(VertexAssemblyId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(Texture2DId id) {
+bool Device::isValid(Texture2DId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(Texture2DArrayId id) {
+bool Device::isValid(Texture2DArrayId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(VertexShaderId id) {
+bool Device::isValid(VertexShaderId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(FragmentShaderId id) {
+bool Device::isValid(FragmentShaderId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(ShaderProgramId id) {
+bool Device::isValid(ShaderProgramId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 
-bool Instance::isValid(UniformId id) {
+bool Device::isValid(UniformId id) {
     return IMPL.resourceIdAllocator.isValid(id);
 }
 

@@ -13,12 +13,12 @@ namespace rendell {
 class GarbageCollector;
 class ReleasedResourceIds;
 
-struct InstanceImpl {
-    friend class Instance;
+struct DeviceImpl {
+    friend class Device;
 
 private:
     struct SwappedResourceCommandBuffers {
-        explicit SwappedResourceCommandBuffers(InstanceId id, ResourceIdAllocator &allocator)
+        explicit SwappedResourceCommandBuffers(DeviceId id, ResourceIdAllocator &allocator)
             : _buffer0(id, allocator)
             , _buffer1(id, allocator)
             , _currentBuffer(&_buffer0) {}
@@ -52,7 +52,7 @@ private:
         ResourceCommandBuffer *_currentBuffer;
     };
 
-    InstanceId id;
+    DeviceId id;
     Initer initer;
     ResourceIdAllocator resourceIdAllocator;
     CommandBufferPool<ResourceCommandBuffer> resourceCommandBufferPool;
@@ -62,7 +62,7 @@ private:
 
     RenderPipeline &getRenderPipeline(NativeViewId nativeViewId);
 
-    InstanceImpl(InstanceId id, Initer initer)
+    DeviceImpl(DeviceId id, Initer initer)
         : id(id)
         , initer(initer)
         , resourceIdAllocator(initer.maxResourceIdCount)

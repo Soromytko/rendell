@@ -2,7 +2,7 @@
 #include <utils/Registry.h>
 
 namespace rendell {
-class Instance;
+class Device;
 
 class InstanceRegistry final {
 public:
@@ -16,13 +16,13 @@ public:
     InstanceRegistry(InstanceRegistry &&) = delete;
     InstanceRegistry &operator=(InstanceRegistry &&) = delete;
 
-    Registry<Instance> &getRegistry() { return _registry; }
+    Registry<Device> &getRegistry() { return _registry; }
 
 private:
     InstanceRegistry(size_t capacity = 12)
         : _registry(capacity) {}
 
-    Registry<Instance> _registry;
+    Registry<Device> _registry;
 };
 
 } // namespace rendell

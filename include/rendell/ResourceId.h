@@ -10,8 +10,8 @@
 #define RENDELL_DECLARE_UNIFORM_RESOURCE_ID(name)                                                  \
     struct name final : public UniformId {};
 
-using InstanceId = uint16_t;
-constexpr InstanceId InvalidInstanceId = 0;
+using DeviceId = uint16_t;
+constexpr DeviceId kInvalidDeviceId = 0;
 
 namespace rendell {
 struct ResourceId {

@@ -13,15 +13,15 @@ template <typename TResourceId>
 class ResourceIdGuard {
 public:
     ResourceIdGuard()
-        : _instanceId(InvalidInstanceId)
+        : _deviceId(kInvalidDeviceId)
         , _id({}) {}
 
-    ResourceIdGuard(InstanceId instanceId, TResourceId id)
-        : _instanceId(instanceId)
+    ResourceIdGuard(DeviceId deviceId, TResourceId id)
+        : _deviceId(deviceId)
         , _id(id) {}
 
     ResourceIdGuard(ResourceIdGuard &&other) noexcept
-        : _instanceId(other._instanceId)
+        : _deviceId(other._deviceId)
         , _id(other._id) {
         other._id = {};
     }
@@ -31,7 +31,7 @@ public:
             if (_id.isValid()) {
                 free();
             }
-            _instanceId = other._instanceId;
+            _deviceId = other._deviceId;
             _id = other._id;
             other._id = {};
         }
@@ -43,11 +43,11 @@ public:
 
     ~ResourceIdGuard() noexcept { reset(); }
 
-    inline void reset(TResourceId id = {}, InstanceId instanceId = {}) noexcept {
+    inline void reset(TResourceId id = {}, DeviceId deviceId = {}) noexcept {
         if (_id.isValid()) {
             free();
             _id = {};
-            _instanceId = instanceId;
+            _deviceId = deviceId;
         }
     }
 
@@ -63,12 +63,12 @@ private:
     void free() noexcept {
         assert(_id.isValid());
         GarbageCollector *gc = nullptr;
-        if (auto lock = beginUsingGC(_instanceId, gc)) {
+        if (auto lock = beginUsingGC(_deviceId, gc)) {
             gc->enqueueDestroy(_id);
         }
     }
 
-    InstanceId _instanceId;
+    DeviceId _deviceId;
     TResourceId _id;
 };
 

@@ -9,8 +9,8 @@ set(SOURCE_FILES
     src/ByteRingBuffer.cpp
 
     src/hash.cpp
-    src/Instance.cpp
-    src/InstanceImpl.cpp
+    src/Device.cpp
+    src/DeviceImpl.cpp
     src/context_creation.cpp
     src/Color.cpp
     src/CallbackTable.cpp
@@ -51,7 +51,7 @@ set(HEADER_FILES
     include/rendell/hash.h
     include/rendell/consts.h
 
-    include/rendell/Instance.h
+    include/rendell/Device.h
     include/rendell/ResourceId.h
     include/rendell/DataType.h
     include/rendell/DrawType.h
@@ -64,7 +64,7 @@ set(HEADER_FILES
     include/rendell/Service.h
     include/rendell/GarbageCollector.h
 
-    internal/InstanceImpl.h
+    internal/DeviceImpl.h
     internal/RendellExtractor.h
     internal/ResourceIdsAllocator.h
     internal/ReleasedResourceIds.h

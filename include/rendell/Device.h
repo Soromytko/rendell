@@ -12,17 +12,17 @@
 #include <utility>
 
 namespace rendell {
-class Instance final {
+class Device final {
 public:
     template <typename TCommandBuffer>
         requires std::same_as<TCommandBuffer, ResourceCommandBuffer> ||
                  std::same_as<TCommandBuffer, RenderCommandBuffer>
     class CommandBufferWrapper final {
-        friend Instance;
+        friend Device;
 
     private:
-        CommandBufferWrapper(Instance &instance, TCommandBuffer *buffer, NativeViewId nativeViewId)
-            : _instance(instance)
+        CommandBufferWrapper(Device &device, TCommandBuffer *buffer, NativeViewId nativeViewId)
+            : _device(device)
             , _buffer(buffer)
             , _nativeViewId(nativeViewId) {
             assert(_buffer);
@@ -33,7 +33,7 @@ public:
         CommandBufferWrapper &operator=(const CommandBufferWrapper &) = delete;
 
         CommandBufferWrapper(CommandBufferWrapper &&other) noexcept
-            : _instance(other._instance)
+            : _device(other._device)
             , _buffer(other._buffer)
             , _nativeViewId(other._nativeViewId) {
             other._buffer = nullptr;
@@ -42,7 +42,7 @@ public:
 
         CommandBufferWrapper &operator=(CommandBufferWrapper &&other) noexcept {
             if (this != &other) {
-                assert(&_instance == &other._instance);
+                assert(&_device == &other._device);
                 if (_buffer) {
                     end();
                 }
@@ -78,7 +78,7 @@ public:
     private:
         void end() noexcept;
 
-        Instance &_instance;
+        Device &_device;
         TCommandBuffer *_buffer;
         NativeViewId _nativeViewId;
     };
@@ -86,15 +86,15 @@ public:
     using ResourceCommandBufferScoped = CommandBufferWrapper<ResourceCommandBuffer>;
     using RenderCommandBufferScoped = CommandBufferWrapper<RenderCommandBuffer>;
 
-    Instance(Initer initer);
-    ~Instance();
+    Device(Initer initer);
+    ~Device();
 
-    Instance(const Instance &) = delete;
-    Instance(Instance &&) = delete;
-    Instance &operator=(const Instance &) = delete;
-    Instance &operator=(Instance &&) = delete;
+    Device(const Device &) = delete;
+    Device(Device &&) = delete;
+    Device &operator=(const Device &) = delete;
+    Device &operator=(Device &&) = delete;
 
-    InstanceId getId() const { return _id; }
+    DeviceId getId() const { return _id; }
 
     GarbageCollector &getGarbageCollector() { return _garbageCollector; }
 
@@ -122,7 +122,7 @@ public:
     bool isValid(UniformId id);
 
 private:
-    const InstanceId _id;
+    const DeviceId _id;
     GarbageCollector _garbageCollector;
 
     static constexpr size_t _implSize = 6208;

@@ -21,8 +21,8 @@ inline static const ResourceCommandBufferImpl &getImpl(const std::byte *storage)
     return *reinterpret_cast<const ResourceCommandBufferImpl *>(storage);
 }
 
-ResourceCommandBuffer::ResourceCommandBuffer(InstanceId instanceId, ResourceIdAllocator &allocator)
-    : _instanceId(instanceId)
+ResourceCommandBuffer::ResourceCommandBuffer(DeviceId deviceId, ResourceIdAllocator &allocator)
+    : _deviceId(deviceId)
     , _allocator(allocator) {
     static_assert(sizeof(ResourceCommandBufferImpl) <= _implSize, "ImplSize is too small!");
     static_assert(alignof(ResourceCommandBufferImpl) == _implAlign, "ImplAlign mismatch!");
@@ -441,50 +441,50 @@ void ResourceCommandBuffer::destroy(UniformId uniformId) {
 }
 
 IndexBufferIdGuard ResourceCommandBuffer::createIndexBufferGuard(const index_t *data, size_t size) {
-    return IndexBufferIdGuard(_instanceId, createIndexBuffer(data, size));
+    return IndexBufferIdGuard(_deviceId, createIndexBuffer(data, size));
 }
 
 IndexBufferIdGuard ResourceCommandBuffer::createIndexBufferGuard(const IndexContainer &data) {
-    return IndexBufferIdGuard(_instanceId, createIndexBuffer(data));
+    return IndexBufferIdGuard(_deviceId, createIndexBuffer(data));
 }
 
 DynIndexBufferIdGuard ResourceCommandBuffer::createDynamicIndexBufferGuard(size_t size) {
-    return DynIndexBufferIdGuard(_instanceId, createDynamicIndexBuffer(size));
+    return DynIndexBufferIdGuard(_deviceId, createDynamicIndexBuffer(size));
 }
 
 VertexBufferIdGuard ResourceCommandBuffer::createVertexBufferGuard(const vertex_t *data,
                                                                    size_t size) {
-    return VertexBufferIdGuard(_instanceId, createVertexBuffer(data, size));
+    return VertexBufferIdGuard(_deviceId, createVertexBuffer(data, size));
 }
 
 VertexBufferIdGuard ResourceCommandBuffer::createVertexBufferGuard(const VertexContainer &data) {
-    return VertexBufferIdGuard(_instanceId, createVertexBuffer(data));
+    return VertexBufferIdGuard(_deviceId, createVertexBuffer(data));
 }
 
 DynVertexBufferIdGuard ResourceCommandBuffer::createDynamicVertexBufferGuard(size_t size) {
-    return DynVertexBufferIdGuard(_instanceId, createDynamicVertexBuffer(size));
+    return DynVertexBufferIdGuard(_deviceId, createDynamicVertexBuffer(size));
 }
 
 UniformBufferIdGuard ResourceCommandBuffer::createUniformBufferGuard(const byte_t *data,
                                                                      size_t size) {
-    return UniformBufferIdGuard(_instanceId, createUniformBuffer(data, size));
+    return UniformBufferIdGuard(_deviceId, createUniformBuffer(data, size));
 }
 
 UniformBufferIdGuard ResourceCommandBuffer::createUniformBufferGuard(const ByteContainer &data) {
-    return UniformBufferIdGuard(_instanceId, createUniformBuffer(data));
+    return UniformBufferIdGuard(_deviceId, createUniformBuffer(data));
 }
 
 ShaderBufferIdGuard ResourceCommandBuffer::createShaderBufferGuard(const byte_t *data,
                                                                    size_t size) {
-    return ShaderBufferIdGuard(_instanceId, createShaderBuffer(data, size));
+    return ShaderBufferIdGuard(_deviceId, createShaderBuffer(data, size));
 }
 
 ShaderBufferIdGuard ResourceCommandBuffer::createShaderBufferGuard(const ByteContainer &data) {
-    return ShaderBufferIdGuard(_instanceId, createShaderBuffer(data));
+    return ShaderBufferIdGuard(_deviceId, createShaderBuffer(data));
 }
 
 ShaderBufferIdGuard ResourceCommandBuffer::createShaderBufferGuard(size_t size) {
-    return ShaderBufferIdGuard(_instanceId, createShaderBuffer(size));
+    return ShaderBufferIdGuard(_deviceId, createShaderBuffer(size));
 }
 
 VertexAssemblyIdGuard
@@ -492,77 +492,77 @@ ResourceCommandBuffer::createVertexAssemblyGuard(IndexBufferId indexBufferId,
                                                  const std::vector<VertexBufferId> &vertexBufferIds,
                                                  const std::vector<VertexLayout> &vertexLayouts) {
     return VertexAssemblyIdGuard(
-        _instanceId, createVertexAssembly(indexBufferId, vertexBufferIds, vertexLayouts));
+        _deviceId, createVertexAssembly(indexBufferId, vertexBufferIds, vertexLayouts));
 }
 
 Texture2DIdGuard ResourceCommandBuffer::createTexture2DGuard(uint32_t width, uint32_t height,
                                                              TextureFormat format,
                                                              const byte_t *pixels) {
-    return Texture2DIdGuard(_instanceId, createTexture2D(width, height, format, pixels));
+    return Texture2DIdGuard(_deviceId, createTexture2D(width, height, format, pixels));
 }
 
 Texture2DArrayIdGuard ResourceCommandBuffer::createTexture2DArrayGuard(uint32_t width,
                                                                        uint32_t height,
                                                                        uint32_t count,
                                                                        TextureFormat format) {
-    return Texture2DArrayIdGuard(_instanceId, createTexture2DArray(width, height, count, format));
+    return Texture2DArrayIdGuard(_deviceId, createTexture2DArray(width, height, count, format));
 }
 
 VertexShaderIdGuard ResourceCommandBuffer::createVertexShaderGuard(const std::string &src,
                                                                    ResultCallback callback) {
-    return VertexShaderIdGuard(_instanceId, createVertexShader(src, callback));
+    return VertexShaderIdGuard(_deviceId, createVertexShader(src, callback));
 }
 
 FragmentShaderIdGuard ResourceCommandBuffer::createFragmentShaderGuard(const std::string &src,
                                                                        ResultCallback callback) {
-    return FragmentShaderIdGuard(_instanceId, createFragmentShader(src, callback));
+    return FragmentShaderIdGuard(_deviceId, createFragmentShader(src, callback));
 }
 
 ShaderProgramIdGuard ResourceCommandBuffer::createShaderProgramGuard(
     VertexShaderId vertexShaderId, FragmentShaderId fragmentShaderId, ResultCallback callback) {
-    return ShaderProgramIdGuard(_instanceId,
+    return ShaderProgramIdGuard(_deviceId,
                                 createShaderProgram(vertexShaderId, fragmentShaderId, callback));
 }
 
 UniformInt1IdGuard ResourceCommandBuffer::createUniformInt1Guard(const std::string &name) {
-    return UniformInt1IdGuard(_instanceId, createUniformInt1(name));
+    return UniformInt1IdGuard(_deviceId, createUniformInt1(name));
 }
 
 UniformInt2IdGuard ResourceCommandBuffer::createUniformInt2Guard(const std::string &name) {
-    return UniformInt2IdGuard(_instanceId, createUniformInt2(name));
+    return UniformInt2IdGuard(_deviceId, createUniformInt2(name));
 }
 
 UniformInt3IdGuard ResourceCommandBuffer::createUniformInt3Guard(const std::string &name) {
-    return UniformInt3IdGuard(_instanceId, createUniformInt3(name));
+    return UniformInt3IdGuard(_deviceId, createUniformInt3(name));
 }
 
 UniformInt4IdGuard ResourceCommandBuffer::createUniformInt4Guard(const std::string &name) {
-    return UniformInt4IdGuard(_instanceId, createUniformInt4(name));
+    return UniformInt4IdGuard(_deviceId, createUniformInt4(name));
 }
 
 UniformFloat1IdGuard ResourceCommandBuffer::createUniformFloat1Guard(const std::string &name) {
-    return UniformFloat1IdGuard(_instanceId, createUniformFloat1(name));
+    return UniformFloat1IdGuard(_deviceId, createUniformFloat1(name));
 }
 
 UniformFloat2IdGuard ResourceCommandBuffer::createUniformFloat2Guard(const std::string &name) {
-    return UniformFloat2IdGuard(_instanceId, createUniformFloat2(name));
+    return UniformFloat2IdGuard(_deviceId, createUniformFloat2(name));
 }
 
 UniformFloat3IdGuard ResourceCommandBuffer::createUniformFloat3Guard(const std::string &name) {
-    return UniformFloat3IdGuard(_instanceId, createUniformFloat3(name));
+    return UniformFloat3IdGuard(_deviceId, createUniformFloat3(name));
 }
 
 UniformFloat4IdGuard ResourceCommandBuffer::createUniformFloat4Guard(const std::string &name) {
-    return UniformFloat4IdGuard(_instanceId, createUniformFloat4(name));
+    return UniformFloat4IdGuard(_deviceId, createUniformFloat4(name));
 }
 
 UniformMat4IdGuard ResourceCommandBuffer::createUniformMat4Guard(const std::string &name) {
-    return UniformMat4IdGuard(_instanceId, createUniformMat4(name));
+    return UniformMat4IdGuard(_deviceId, createUniformMat4(name));
 }
 
 UniformSampler2DIdGuard
 ResourceCommandBuffer::createUniformSampler2DGuard(const std::string &name) {
-    return UniformSampler2DIdGuard(_instanceId, createUniformSampler2D(name));
+    return UniformSampler2DIdGuard(_deviceId, createUniformSampler2D(name));
 }
 
 void ResourceCommandBuffer::reset() {

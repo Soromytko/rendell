@@ -14,7 +14,7 @@ class ResourceCommandBuffer final {
     friend struct RendellExtractor;
 
 public:
-    ResourceCommandBuffer(InstanceId instanceId, ResourceIdAllocator &allocator);
+    ResourceCommandBuffer(DeviceId deviceId, ResourceIdAllocator &allocator);
     ~ResourceCommandBuffer();
 
     ResourceCommandBuffer(const ResourceCommandBuffer &) = delete;
@@ -125,7 +125,7 @@ public:
     bool isEmpty() const;
 
 private:
-    InstanceId _instanceId;
+    DeviceId _deviceId;
     ResourceIdAllocator &_allocator;
 
     static constexpr size_t _implSize = 584;

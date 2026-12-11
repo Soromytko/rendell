@@ -4,11 +4,11 @@
 #include <shared_mutex>
 
 namespace rendell {
-class Instance;
+class Device;
 class GarbageCollector;
 
-[[nodiscard]] std::shared_lock<std::shared_mutex> beginUsingInstance(InstanceId id,
-                                                                     Instance *&result);
-[[nodiscard]] std::shared_lock<std::shared_mutex> beginUsingGC(InstanceId id,
+[[nodiscard]] std::shared_lock<std::shared_mutex> beginUsingDevice(DeviceId id,
+                                                                     Device *&result);
+[[nodiscard]] std::shared_lock<std::shared_mutex> beginUsingGC(DeviceId id,
                                                                GarbageCollector *&result);
 } // namespace rendell
